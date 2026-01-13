@@ -3,9 +3,13 @@ from typing import TypedDict, Union
 import pandas as pd
 
 
-class WeatherEntry(TypedDict, total=True):
+class Weather(TypedDict, total=True):
     feels_like: int
     temperature: int
+
+
+class Entry(TypedDict, total=True):
+    weather: Weather
     comfort: int
     clothes: list[str]
 
@@ -18,9 +22,10 @@ class WeatherData:
     def __init__(self, file_path: Union[Path, str]):
         self.file_path = Path(file_path)
         self._all_clothing: set[str] = set()
+        self.load()
 
     def load(self):
-        self._entries: list[WeatherEntry] = []
+        self._entries: list[Entry] = []
         df = pd.read_csv(self.file_path)  # type: ignore
 
         self._all_clothing = set(df.columns.tolist()) - \
@@ -28,8 +33,10 @@ class WeatherData:
 
         for _i, row in df.iterrows():
             self._entries.append({
-                "temperature": int(row[self._TEMPERATURE]),
-                "feels_like": int(row[self._FEELS_LIKE]),
+                "weather": {
+                    "temperature": int(row[self._TEMPERATURE]),
+                    "feels_like": int(row[self._FEELS_LIKE])
+                },
                 "comfort": int(row[self._COMFORT]),
                 "clothes": [
                     clothing for clothing in self._all_clothing
@@ -47,8 +54,8 @@ class WeatherData:
         )
         for entry in self._entries:
             row = {
-                self._TEMPERATURE: entry["temperature"],
-                self._FEELS_LIKE: entry["feels_like"],
+                self._TEMPERATURE: entry["weather"]["temperature"],
+                self._FEELS_LIKE: entry["weather"]["feels_like"],
                 self._COMFORT: entry["comfort"],
             }
 
@@ -64,15 +71,12 @@ class WeatherData:
 
         df.to_csv(self.file_path, index=False)
 
-    def new_entry(self, entry: WeatherEntry):
+    def new_entry(self, entry: Entry):
         self._all_clothing.update(entry["clothes"])
         self._entries.append(entry)
 
-    def get_entries_sorted_by_similarity(
-        self,
-        temperature: int,
-        feels_like: int
-    ) -> list[WeatherEntry]:
-        def sort_key(x: WeatherEntry) -> float:
-            return abs(x["temperature"] - temperature) + (2 * abs(x["feels_like"] - feels_like))
+    def get_entries_sorted_by_similarity(self, weather: Weather) -> list[Entry]:
+        def sort_key(x: Entry) -> float:
+            return abs(x["weather"]["temperature"] - weather["temperature"]) \
+                + (2 * abs(x["weather"]["feels_like"] - weather["feels_like"]))
         return sorted(self._entries, key=sort_key)
