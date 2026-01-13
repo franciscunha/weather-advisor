@@ -165,18 +165,19 @@ class ConsoleApp:
             self.data.get_entries_sorted_by_similarity(self.current_weather)
         )
 
-    def run(self) -> None:
+    def run(self) -> bool:
         while True:
             self._clear()
 
             self._main_screen()
-
             cmd = input()
-            # TODO "l" to set new location
+
+            if cmd == "l":
+                return False
+
             if cmd == "q" or cmd == "quit":
-                break
+                return True
 
             new_entry = self._read_new_entry()
             if new_entry is not None:
                 self.data.new_entry(new_entry)
-        self.data.save()

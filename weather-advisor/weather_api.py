@@ -4,8 +4,8 @@ from pathlib import Path
 from weather_data import Weather
 
 
-def fetch_current_weather(file_path: Path | str, overwrite_loc: bool = False) -> Weather | None:
-    data = {}
+def fetch_current_weather(file_path: Path | str, overwrite_loc: bool = False) -> tuple[Weather, str] | None:
+    data: dict[str, str] = {}
     write_needed = False
 
     # Try to get what is needed from JSON
@@ -16,16 +16,16 @@ def fetch_current_weather(file_path: Path | str, overwrite_loc: bool = False) ->
             pass
 
     # Ask for and save what wasn't there
-    if "api_key" not in data or data["api_key"] is None:
+    if "api_key" not in data:
         data["api_key"] = input("OpenWeatherMap API key: ")
         write_needed = True
-    if "lat" not in data or data["lat"] is None or overwrite_loc:
-        data["lat"] = float(input("Latitude: "))
+    if "lat" not in data or overwrite_loc:
+        data["lat"] = input("Latitude: ")
         write_needed = True
-    if "lon" not in data or data["lon"] is None or overwrite_loc:
-        data["lon"] = float(input("Longitude: "))
+    if "lon" not in data or overwrite_loc:
+        data["lon"] = input("Longitude: ")
         write_needed = True
-    if "loc_name" not in data or data["loc_name"] is None or overwrite_loc:
+    if "loc_name" not in data or overwrite_loc:
         data["loc_name"] = input("Nickname for location: ")
         write_needed = True
 
@@ -42,10 +42,13 @@ def fetch_current_weather(file_path: Path | str, overwrite_loc: bool = False) ->
 
         if response.status_code == 200:
             weather = response.json()
-            return {
-                "temperature": weather["main"]["temp"],
-                "feels_like": weather["main"]["feels_like"]
-            }
+            return (
+                {
+                    "temperature": weather["main"]["temp"],
+                    "feels_like": weather["main"]["feels_like"]
+                },
+                data["loc_name"]
+            )
         else:
             print('Error:', response.status_code)
             return None
