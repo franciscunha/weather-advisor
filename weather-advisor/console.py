@@ -3,9 +3,15 @@ from weather_data import Entry, Weather, WeatherData
 
 
 class ConsoleApp:
-    def __init__(self, current_weather: Weather, data: WeatherData) -> None:
+    def __init__(
+        self,
+        current_weather: Weather,
+        data: WeatherData,
+        location_nickname: str
+    ) -> None:
         self.current_weather = current_weather
         self.data = data
+        self.location = location_nickname
 
     def _clear(self) -> None:
         os.system("cls" if os.name == "nt" else "clear")
@@ -14,7 +20,9 @@ class ConsoleApp:
         print(
             f"Current temperature: {self.current_weather['temperature']}°" +
             " | " +
-            f"Feels like: {self.current_weather['feels_like']}°"
+            f"Feels like: {self.current_weather['feels_like']}°" +
+            " | " +
+            f"Location: {self.location}"
         )
 
     def _print_entry(self, entry: Entry, highlight: bool = False) -> None:
@@ -55,7 +63,8 @@ class ConsoleApp:
             self._print_entry(entry, i < 5)
 
     def _print_instructions(self) -> None:
-        print("\033[3mpress enter to register a new entry or q to quit\033[0m")
+        print(
+            "\033[3mpress enter to register a new entry, l to set new location, or q to quit\033[0m")
 
     def _read_new_clothing(self) -> str | None:
         name = None
@@ -166,6 +175,7 @@ class ConsoleApp:
                 self._main_screen()
 
                 cmd = input()
+                # TODO "l" to set new location
                 if cmd == "q" or cmd == "quit":
                     break
 
