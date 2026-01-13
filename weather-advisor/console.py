@@ -166,19 +166,17 @@ class ConsoleApp:
         )
 
     def run(self) -> None:
+        while True:
+            self._clear()
 
-        # TODO also not hardcode this
-        with WeatherData("../data/weather.csv") as data:
-            while True:
-                self._clear()
+            self._main_screen()
 
-                self._main_screen()
+            cmd = input()
+            # TODO "l" to set new location
+            if cmd == "q" or cmd == "quit":
+                break
 
-                cmd = input()
-                # TODO "l" to set new location
-                if cmd == "q" or cmd == "quit":
-                    break
-
-                new_entry = self._read_new_entry()
-                if new_entry is not None:
-                    data.new_entry(new_entry)
+            new_entry = self._read_new_entry()
+            if new_entry is not None:
+                self.data.new_entry(new_entry)
+        self.data.save()
