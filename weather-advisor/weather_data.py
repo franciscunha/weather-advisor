@@ -21,14 +21,20 @@ class WeatherData:
 
     def __init__(self, file_path: Union[Path, str]):
         self.file_path = Path(file_path)
-        self._all_clothing: set[str] = set()
+        self.all_clothing: set[str] = set()
+
+    def __enter__(self):
         self.load()
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):  # type: ignore
+        self.save()
 
     def load(self):
         self._entries: list[Entry] = []
         df = pd.read_csv(self.file_path)  # type: ignore
 
-        self._all_clothing = set(df.columns.tolist()) - \
+        self.all_clothing = set(df.columns.tolist()) - \
             set([self._TEMPERATURE, self._FEELS_LIKE, self._COMFORT])
 
         for _i, row in df.iterrows():
@@ -39,7 +45,7 @@ class WeatherData:
                 },
                 "comfort": int(row[self._COMFORT]),
                 "clothes": [
-                    clothing for clothing in self._all_clothing
+                    clothing for clothing in self.all_clothing
                     if row[clothing] == 1
                 ]
             })
@@ -50,7 +56,7 @@ class WeatherData:
                 self._TEMPERATURE,
                 self._FEELS_LIKE,
                 self._COMFORT
-            ].extend(self._all_clothing))
+            ].extend(self.all_clothing))
         )
         for entry in self._entries:
             row = {
@@ -63,7 +69,7 @@ class WeatherData:
                 row[clothing] = 1
 
             clothes_not_in_entry = \
-                self._all_clothing.difference(entry["clothes"])
+                self.all_clothing.difference(entry["clothes"])
             for clothing in clothes_not_in_entry:
                 row[clothing] = 0
 
@@ -72,7 +78,7 @@ class WeatherData:
         df.to_csv(self.file_path, index=False)
 
     def new_entry(self, entry: Entry):
-        self._all_clothing.update(entry["clothes"])
+        self.all_clothing.update(entry["clothes"])
         self._entries.append(entry)
 
     def get_entries_sorted_by_similarity(self, weather: Weather) -> list[Entry]:

@@ -57,8 +57,96 @@ def print_instructions() -> None:
     print("\033[3mpress enter to register a new entry\033[0m")
 
 
-def read_new_entry() -> None:
-    pass
+def read_new_clothing() -> str | None:
+    name = None
+
+    while True:
+        clear()
+        name = input("What do you call the item of clothing? ")
+
+        print()
+        print(f"New item of clothing: {name}")
+        print()
+        print("\033[1mc\033[0m to cancel")
+        print("\033[1me\033[0m to edit")
+        print("\033[1my\033[0m to confirm")
+
+        cmd = input()
+
+        if cmd == "c":
+            return None
+
+        if cmd == "y":
+            return name
+
+        if cmd == "e":
+            continue
+
+
+def read_new_entry(data: WeatherData, current_weather: Weather) -> Entry | None:
+    comfort: int | None = None
+    selected_clothes: set[int] = set()
+    available_clothes = list(data.all_clothing)
+
+    while True:
+        clear()
+
+        print_current_weather(current_weather)
+        print()
+
+        if comfort is None:
+            try:
+                comfort = int(
+                    input("What was your comfort level (from -5 to 5)? "))
+            except ValueError:
+                continue
+        else:
+            print(f"Comfort level: {comfort}")
+
+        print()
+        print("What clothes were you wearing?")
+
+        for i, clothing_option in enumerate(available_clothes):
+            selection = "[x]" if i in selected_clothes else "[ ]"
+            print(f"{i:02} - {selection} {clothing_option}")
+
+        print("\033[1mn\033[0m to add a new type of clothing")
+        print("\033[1mc\033[0m to cancel")
+        print("\033[1my\033[0m to finish selection")
+
+        cmd = input()
+
+        if cmd == "c":
+            return None
+
+        if cmd == "y":
+            # Go on to build entry
+            break
+
+        if cmd == "n":
+            new_clothing = read_new_clothing()
+            if new_clothing is not None and new_clothing not in available_clothes:
+                available_clothes.append(new_clothing)
+                selected_clothes.add(len(available_clothes) - 1)
+            continue
+
+        try:
+            selected_index = int(cmd)
+            if selected_index >= len(available_clothes) or selected_index < 0:
+                continue
+
+            if selected_index in selected_clothes:
+                selected_clothes.remove(selected_index)
+            else:
+                selected_clothes.add(selected_index)
+        except ValueError:
+            continue
+
+    return {
+        "weather": current_weather,
+        "comfort": comfort,
+        "clothes": [available_clothes[i] for i in selected_clothes]
+    }
 
 
 def main_screen(data: WeatherData, current_weather: Weather) -> None:
@@ -71,19 +159,22 @@ def main_screen(data: WeatherData, current_weather: Weather) -> None:
 
 def run():
     # TODO dont hardcode this
-    data = WeatherData("../data/weather.csv")
     current_weather: Weather = {"feels_like": 4, "temperature": 8}
 
-    while True:
-        clear()
+    # TODO also not hardcode this
+    with WeatherData("../data/weather.csv") as data:
+        while True:
+            clear()
 
-        main_screen(data, current_weather)
+            main_screen(data, current_weather)
 
-        cmd = input()
-        if cmd == "q" or cmd == "quit":
-            break
+            cmd = input()
+            if cmd == "q" or cmd == "quit":
+                break
 
-        read_new_entry()
+            new_entry = read_new_entry(data, current_weather)
+            if new_entry is not None:
+                data.new_entry(new_entry)
 
 
 if __name__ == "__main__":
