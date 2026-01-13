@@ -44,8 +44,8 @@ def fetch_current_weather(file_path: Path | str, overwrite_loc: bool = False) ->
             weather = response.json()
             return (
                 {
-                    "temperature": weather["main"]["temp"],
-                    "feels_like": weather["main"]["feels_like"]
+                    "temperature": int(round(weather["main"]["temp"])),
+                    "feels_like": int(round(weather["main"]["feels_like"]))
                 },
                 data["loc_name"]
             )
